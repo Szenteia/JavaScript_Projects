@@ -11,6 +11,7 @@ import { createDropBotSystem } from './drop-bot.js';
 import { createScannerDrone } from './scanner-drone.js';
 import { createRemoteLandingSite } from './landing-site.js';
 import { createHelmetLights } from './helmet-lights.js';
+import { createHeldPistol } from './held-pistol.js';
 
 const canvas = document.getElementById('experience');
 const overlay = document.getElementById('overlay');
@@ -53,6 +54,7 @@ scene.fog = new THREE.FogExp2(0x05080c, 0.0045);
 const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 1200);
 scene.add(camera);
 const helmetLights = createHelmetLights(camera);
+const heldPistol = createHeldPistol(camera);
 
 const controls = new PointerLockControls(camera, renderer.domElement);
 const EYE_HEIGHT = 2.4;
@@ -399,6 +401,11 @@ function handleMovement(delta) {
   }
 }
 
+function renderFrame() {
+  renderer.render(scene, camera);
+  heldPistol.render(renderer, inventory.laserPistol);
+}
+
 function animate() {
   requestAnimationFrame(animate);
 
@@ -421,7 +428,7 @@ function animate() {
   degradeVitals(delta);
   updateInteractionHint();
 
-  renderer.render(scene, camera);
+  renderFrame();
 }
 
 function setupEventListeners() {
@@ -522,8 +529,9 @@ function setupEventListeners() {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     helmetLights.resize();
+    heldPistol.resize();
     renderer.setSize(window.innerWidth, window.innerHeight);
-    if (missionState !== 'running') renderer.render(scene, camera);
+    if (missionState !== 'running') renderFrame();
   });
 }
 
@@ -614,6 +622,7 @@ export async function prepareMission(report) {
   });
   try {
     await renderer.compileAsync(scene, camera);
+    await renderer.compileAsync(heldPistol.scene, heldPistol.camera);
     // Warm geometry buffers too, including objects outside the starting view.
     renderer.render(scene, camera);
   } finally {
