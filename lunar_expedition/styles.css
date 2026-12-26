@@ -292,3 +292,44 @@ canvas#experience {
     max-height: 3rem;
   }
 }
+
+
+/* Touch surfaces stay separate so several fingers can be used at once. */
+#touchControls, .touch-help { display: none; }
+.touch-mode { overscroll-behavior: none; }
+.touch-mode .touch-help { display: block; font-size: 0.85rem; }
+.touch-mode #controlsHelp { display: none; }
+.touch-mode.playing #touchControls { display: block; }
+#touchControls { position: fixed; inset: 0; z-index: 6; pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#touchLook { position: absolute; inset: 0 0 0 45%; pointer-events: auto; touch-action: none; }
+.touch-stick { position: absolute; left: max(1.25rem, env(safe-area-inset-left)); bottom: max(1.25rem, env(safe-area-inset-bottom)); width: 112px; height: 112px; border: 1px solid #6b9eaa88; border-radius: 50%; background: #06121a77; pointer-events: auto; touch-action: none; display: grid; place-items: center; }
+.touch-stick span { display: block; width: 42px; height: 42px; border: 1px solid #a3d8e4aa; border-radius: 50%; background: #4a768388; pointer-events: none; }
+.touch-actions { position: absolute; right: max(1rem, env(safe-area-inset-right)); bottom: max(1.25rem, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(2, 66px); gap: 8px; }
+#touchControls button { min-height: 48px; color: #d8edf0; background: #0c202bd9; border: 1px solid #6094a7aa; border-radius: 12px; font: 600 0.7rem 'Oxygen', sans-serif; pointer-events: auto; touch-action: none; }
+#touchControls button:active { background: #31596c; }
+#touchControls [data-action="oxygen"] { color: #69d9eb; }
+#touchControls [data-action="repair"] { color: #f4b47d; }
+.touch-pause { position: absolute; top: max(0.5rem, env(safe-area-inset-top)); right: max(0.5rem, env(safe-area-inset-right)); width: 48px; }
+.touch-mode .hud { padding-top: max(0.5rem, env(safe-area-inset-top)); gap: 6px; flex-wrap: nowrap; }
+.touch-mode .hud__panel { padding: 0.55rem; min-width: 0; flex: 0 1 43%; font-size: 0.7rem; backdrop-filter: none; }
+.touch-mode .hud__panel h2 { font-size: 0.65rem; margin-bottom: 0.3rem; }
+.touch-mode .hud__list { font-size: 0.65rem; gap: 0.15rem; }
+.touch-mode .hud__log { margin-right: 50px; flex: 1; }
+.touch-mode .hud__log ul { display: none; }
+.touch-mode .hud__objective { font-size: 0.65rem; margin-bottom: 0.2rem; }
+.touch-mode .interaction-hint { bottom: 185px; max-width: 75vw; font-size: 0.75rem; }
+.touch-mode .visor-display { bottom: max(0.65rem, env(safe-area-inset-bottom)); width: 230px; padding: 0.4rem 0.65rem; backdrop-filter: none; }
+.touch-mode .visor-display__header { font-size: 0.5rem; margin-bottom: 0.3rem; }
+.touch-mode .visor-display__readings { gap: 0.65rem; }
+.touch-mode .visor-reading__value { font-size: 1.15rem; }
+.touch-mode .visor-reading__icon { width: 18px; height: 18px; }
+.touch-mode .visor-reading__top { gap: 0.35rem; }
+.touch-mode .visor-reading__label { font-size: 0.58rem; margin: 0.2rem 0 0.35rem; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .touch-mode .visor-display { bottom: max(145px, calc(125px + env(safe-area-inset-bottom))); }
+  .touch-mode .interaction-hint { bottom: 245px; }
+  .touch-mode .overlay__card { padding: 1.25rem; }
+}
+
+.touch-mode .visor-reading__key { display: none; }
+@media (max-width: 600px) { .touch-mode .overlay__card { padding: 1.25rem; } }

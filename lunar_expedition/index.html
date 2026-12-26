@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Lunar Expedition</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,6 +23,7 @@
       <h1 id="overlayTitle">Felkészülés a misszióra</h1>
       <p id="overlayMessage" role="status" aria-live="polite">Rendszerek és modellek betöltése…</p>
       <progress id="loadingProgress" max="100" value="5" aria-label="A misszió betöltése"></progress>
+      <p class="touch-help">Bal joystick: mozgás · Jobb oldali húzás: körülnézés.<br>Az érintőgombokkal vehetsz fel tárgyat, ugorhatsz, használhatsz O₂-palackot és javítókészletet. Fekvő nézet ajánlott.</p>
       <ul id="controlsHelp" hidden>
         <li><span>Kattintás</span> a küldetés indításához.</li>
         <li><span>W A S D</span> a mozgáshoz.</li>
@@ -76,8 +77,20 @@
   </div>
 
   <p id="interactionHint" class="interaction-hint" role="status" hidden></p>
+  <div id="touchControls" aria-label="Érintővezérlés">
+    <div id="touchLook" aria-hidden="true"></div>
+    <div class="touch-stick" data-stick role="group" aria-label="Mozgás: húzd az ujjad a kívánt irányba"><span data-thumb></span></div>
+    <div class="touch-actions">
+      <button type="button" data-action="oxygen" aria-label="O₂-palack használata">O₂</button>
+      <button type="button" data-action="repair" aria-label="Javítókészlet használata">Javítás</button>
+      <button type="button" data-action="jump">Ugrás</button>
+      <button type="button" data-action="interact">Felvétel / E</button>
+    </div>
+    <button class="touch-pause" type="button" data-action="pause" aria-label="Küldetés szüneteltetése">Ⅱ</button>
+  </div>
   <canvas id="experience"></canvas>
 
   <script type="module" src="bootstrap.js"></script>
 </body>
 </html>
+

@@ -71,3 +71,10 @@ node --test tests/*.test.mjs
 Touch controls, in-game guidance for nearby supplies, and automated WebGL browser smoke tests remain to be implemented. The terrain and debris layout are deterministic; supplies still spawn randomly on each run.
 
 The life-support HUD sits at the bottom center as an inner-visor smart display. O₂ uses a cyan bottle icon and suit condition retains the original Hungarian label “Ruha állapota” with an amber shield icon. Both show a numerical percentage, softly lit segmented meter and Q/F hints. At 25% or below the corresponding reading changes to steady red. Meter accessibility values track the game state. The display uses CSS and inline SVG with no animation loop or new textures, and becomes shorter on shallow viewports.
+
+
+## Phone and tablet controls
+
+On coarse-pointer devices (or touch-enabled screens under 1100px wide), the game starts without Pointer Lock. Use the fixed left joystick to move, drag on the right half to look, and tap the four action buttons for interaction, jumping, oxygen and repairs. The pause button opens the menu. Movement, looking and actions support simultaneous pointers. Cancelled touches reset their own input; pausing, backgrounding and resizing clear active touch input. The original secret-door E sequence also works through the interaction button.
+
+Portrait and landscape layouts leave the visor vitals above/between the controls; landscape is recommended. Safe-area insets accommodate notches and browser bars. Mobile rendering starts at pixel ratio 1 with antialiasing disabled; existing adaptive resolution remains active. The mobile mission log keeps the objective and drone alert visible but hides individual log entries to preserve the view. Desktop mouse/keyboard controls are retained. Physical iOS/Android device testing is still needed before claiming compatibility on every browser.
