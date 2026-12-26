@@ -11,6 +11,14 @@ import { createDropBotSystem } from './drop-bot.js';
 import { createScannerDrone } from './scanner-drone.js';
 import { createRemoteLandingSite } from './landing-site.js';
 import { createHelmetLights } from './helmet-lights.js';
+import { createTouchControls } from './touch-controls.js';
+
+const touchMode = window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && window.innerWidth < 1100);
+document.body.classList.toggle('touch-mode', touchMode);
+let touchPlaying = false;
+let touchControls;
+const touchAxes = { x: 0, y: 0 };
+const inputActive = () => touchMode ? touchPlaying : controls.isLocked;
 
 const canvas = document.getElementById('experience');
 const overlay = document.getElementById('overlay');
@@ -32,7 +40,7 @@ const oxygenPacksCount = document.getElementById('oxygenPacksCount');
 const survivalKitsCount = document.getElementById('survivalKitsCount');
 const logEntries = document.getElementById('logEntries');
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !touchMode, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.8;
@@ -41,7 +49,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 // The outpost and sun are static; animated pickups do not cast baked shadows.
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchMode ? 1 : 1.25));
 renderer.setSize(window.innerWidth, window.innerHeight);
 const renderQuality = createRenderQuality(renderer.getPixelRatio(), (ratio) => renderer.setPixelRatio(ratio));
 
@@ -139,7 +147,8 @@ function finishMission(won) {
   controlsHelp.hidden = true;
   startButton.textContent = 'Új küldetés';
   overlay.classList.add('active');
-  controls.unlock();
+  if (touchMode) pausePlay();
+  else controls.unlock();
 }
 
 function useOxygenPack() {
@@ -313,7 +322,7 @@ function attemptInteract() {
 }
 
 function updateInteractionHint() {
-  const text = missionState === 'running' && controls.isLocked ? baseArmory.prompt(camera.position) : '';
+  const text = missionState === 'running' && inputActive() ? baseArmory.prompt(camera.position) : '';
   if (interactionHint.textContent !== text) interactionHint.textContent = text;
   interactionHint.hidden = !text;
 }
@@ -334,7 +343,7 @@ function updateLights() {
 }
 
 function degradeVitals(delta) {
-  if (missionState !== 'running' || !controls.isLocked) return;
+  if (missionState !== 'running' || !inputActive()) return;
   oxygen = Math.max(0, oxygen - delta * 1.2);
 
   if (oxygen <= 0) {
@@ -346,15 +355,15 @@ function degradeVitals(delta) {
 }
 
 function handleMovement(delta) {
-  if (missionState !== 'running' || !controls.isLocked) return;
+  if (missionState !== 'running' || !inputActive()) return;
 
   movementVelocity.x -= movementVelocity.x * 6.0 * delta;
   movementVelocity.z -= movementVelocity.z * 6.0 * delta;
   movementVelocity.y -= 9.8 * 0.3 * delta;
 
-  direction.z = Number(keys.forward) - Number(keys.backward);
-  direction.x = Number(keys.right) - Number(keys.left);
-  direction.normalize();
+  direction.z = Number(keys.forward) - Number(keys.backward) + touchAxes.y;
+  direction.x = Number(keys.right) - Number(keys.left) + touchAxes.x;
+  if (direction.lengthSq() > 1) direction.normalize();
 
   const baseSpeed = 85;
   movementVelocity.x += direction.x * baseSpeed * delta;
@@ -403,7 +412,7 @@ function animate() {
   requestAnimationFrame(animate);
 
   const frameDelta = clock.getDelta();
-  if (missionState !== 'running' || !controls.isLocked || document.hidden) return;
+  if (missionState !== 'running' || !inputActive() || document.hidden) return;
   renderQuality.update(frameDelta);
   // Preserve real-time speed below 20 FPS while keeping physics steps stable.
   const delta = Math.min(frameDelta, 0.2);
@@ -414,7 +423,7 @@ function animate() {
   if (missionState === 'running') scannerDrone.update(delta, camera.position);
   remoteLandingSite.update(camera.position);
   earthSky.update(delta, camera.position);
-  skyEvents.update(delta, missionState === 'running' && controls.isLocked);
+  skyEvents.update(delta, missionState === 'running' && inputActive());
   starField.position.copy(camera.position);
   updateCollectibles(delta);
   updateLights();
@@ -424,10 +433,34 @@ function animate() {
   renderer.render(scene, camera);
 }
 
+function startPlay() {
+  missionState = 'running';
+  touchPlaying = touchMode;
+  document.body.classList.add('playing');
+  overlay.classList.remove('active');
+  clock.getDelta();
+}
+
+function pausePlay() {
+  touchPlaying = false;
+  touchControls?.reset();
+  keys.forward = keys.backward = keys.left = keys.right = false;
+  movementVelocity.x = movementVelocity.z = 0;
+  interactionHint.hidden = true;
+  document.body.classList.remove('playing');
+  if (missionState === 'running') {
+    missionState = 'paused';
+    overlayTitle.textContent = 'Küldetés szüneteltetve';
+    overlayMessage.textContent = 'Folytasd a küldetést, amikor készen állsz.';
+    startButton.textContent = 'Küldetés folytatása';
+  }
+  if (missionState !== 'loading' && missionState !== 'ready') overlay.classList.add('active');
+}
+
 function setupEventListeners() {
   document.addEventListener('keydown', (event) => {
     if (event.code === 'Space' || event.code.startsWith('Arrow')) event.preventDefault();
-    if (missionState !== 'running' || !controls.isLocked) return;
+    if (missionState !== 'running' || !inputActive()) return;
     switch (event.code) {
       case 'ArrowUp':
       case 'KeyW':
@@ -494,34 +527,43 @@ function setupEventListeners() {
       window.location.reload();
       return;
     }
-    controls.lock();
+    if (touchMode) startPlay();
+    else controls.lock();
   });
-
-  controls.addEventListener('lock', () => {
-    missionState = 'running';
-    overlay.classList.remove('active');
+  controls.addEventListener('lock', startPlay);
+  controls.addEventListener('unlock', pausePlay);
+  controls.addEventListener('error', () => {
+    overlayMessage.textContent = 'Az egérvezérlés nem indult el. Kattints újra a folytatáshoz.';
   });
-
-  controls.addEventListener('unlock', () => {
-    interactionHint.hidden = true;
-    if (missionState === 'running') {
-      missionState = 'paused';
-      overlayTitle.textContent = 'Küldetés szüneteltetve';
-      overlayMessage.textContent = 'Folytasd a küldetést, amikor készen állsz.';
-      startButton.textContent = 'Küldetés folytatása';
-    }
-    keys.forward = keys.backward = keys.left = keys.right = false;
-    overlay.classList.add('active');
-  });
-
-  window.addEventListener('blur', () => {
-    keys.forward = keys.backward = keys.left = keys.right = false;
+  if (touchMode) {
+    touchControls = createTouchControls({
+      root: document.getElementById('touchControls'), lookArea: document.getElementById('touchLook'),
+      enabled: () => missionState === 'running' && inputActive(),
+      onMove: (x, y) => { touchAxes.x = x; touchAxes.y = y; },
+      onLook: (x, y) => {
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y -= x;
+        camera.rotation.x = THREE.MathUtils.clamp(camera.rotation.x - y, -Math.PI / 2 + 0.05, Math.PI / 2 - 0.05);
+      },
+      onAction: (action) => {
+        if (action === 'interact') attemptInteract();
+        if (action === 'oxygen') useOxygenPack();
+        if (action === 'repair') useSurvivalKit();
+        if (action === 'jump' && canJump) { movementVelocity.y = JUMP_SPEED; canJump = false; }
+        if (action === 'pause') pausePlay();
+      },
+    });
+  }
+  window.addEventListener('blur', () => { if (touchMode) pausePlay(); else controls.unlock(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (touchMode) pausePlay(); else controls.unlock(); }
   });
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     helmetLights.resize();
+    touchControls?.reset();
     renderer.setSize(window.innerWidth, window.innerHeight);
     if (missionState !== 'running') renderer.render(scene, camera);
   });
@@ -631,3 +673,4 @@ export async function prepareMission(report) {
   clock.start();
   animate();
 }
+
